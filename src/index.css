@@ -1,28 +1,213 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
-* {
-    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+/* Neutral page, near-black type. Colour comes from the work itself. */
+:root {
+  color-scheme: light;
+  --bg: #f8f8f7;
+  --panel: #ececea;
+  --ink: #161616;
+  --soft: #63635f;
+  --line: #d9d9d5;
+  --control: #7d7d78;
+  --orb: #dfe6da;
+  --error: #b3261e;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --gutter: clamp(1rem, 4.5vw, 4.5rem);
+  --gap: clamp(1rem, 1.6vw, 1.5rem);
+  --header: 4.5rem;
+  --radius: 1rem;
+}
+:root.dark {
+  color-scheme: dark;
+  --bg: #161616;
+  --panel: #232323;
+  --ink: #f5f5f3;
+  --soft: #a6a6a1;
+  --line: #333331;
+  --control: #7f7f7a;
+  --orb: #2b352c;
+  --error: #ffa194;
+}
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-error: var(--error);
+  --font-sans: "Geist", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
 }
 
-body {
-    font-weight: 400;
-    line-height: 1.6;
+@layer base {
+  html { scroll-padding-top: 6rem; background: var(--bg); }
+  body { color: var(--ink); font-size: 1.0625rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-weight: 500; }
+  p { text-wrap: pretty; }
+  button, select, summary { cursor: pointer; }
+  main:focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 }
 
-h1, h2, h3, h4, h5, h6 {
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+@layer components {
+  .site { min-height: 100svh; background: var(--bg); color: var(--ink); overflow-x: clip; }
+  /* Everything changes theme in the same frame, never half and half. */
+  .theme-switching * { transition: none !important; }
+  .shell { width: 100%; max-width: 110rem; margin-inline: auto; padding-inline: var(--gutter); }
+  /* Twelve columns, used in threes: the nav marks four lines and everything
+     starts on one of them. */
+  .cols { display: grid; gap: var(--gap); }
+  @media (min-width: 48rem) { .cols { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+  .section { padding-top: clamp(6rem, 10vw, 10rem); }
+
+  /* Projects sit in four columns with one small gap in both directions. Pictures
+     are one, two or three columns wide, every hole is exactly one column, and on
+     a wide screen the captions live in the holes. Repeats after ten. */
+  .works { display: grid; column-gap: var(--gap); row-gap: 3rem; }
+  @media (max-width: 39.99rem) {
+    .works > .card:nth-of-type(4n + 2) { padding-left: 18%; }
+    .works > .card:nth-of-type(4n + 4) { padding-right: 18%; }
+  }
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .works { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .works > :first-child { grid-column: 1 / -1; }
+    .works > :nth-child(odd):not(:first-child) { margin-top: 4rem; }
+  }
+  @media (min-width: 64rem) {
+    .works { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: var(--gap); }
+    .works .caption { position: absolute; margin: 0; width: var(--column, 100%); }
+
+    /* Two columns wide */
+    .works > :is(:nth-child(10n + 1), :nth-child(10n + 8)) { grid-column: 1 / span 2; --column: calc((100% - var(--gap)) / 2); }
+    .works > :is(:nth-child(10n + 4), :nth-child(10n + 7)) { grid-column: 3 / span 2; --column: calc((100% - var(--gap)) / 2); }
+    /* One column, at the foot or the head of its row */
+    .works > :nth-child(10n + 2) { grid-column: 4; align-self: end; }
+    .works > :nth-child(10n + 3) { grid-column: 2; }
+    .works > :nth-child(10n + 6) { grid-column: 1; align-self: end; }
+    .works > :nth-child(10n + 9) { grid-column: 4; }
+    /* Three columns wide */
+    .works > :nth-child(10n + 5) { grid-column: 1 / span 3; --column: calc((100% - 2 * var(--gap)) / 3); }
+    .works > :nth-child(10n + 10) { grid-column: 2 / span 3; --column: calc((100% - 2 * var(--gap)) / 3); }
+
+    /* Captions: right of the picture, left of it, above it, below it */
+    .works > :is(:nth-child(10n + 1), :nth-child(10n + 5)) .caption { left: calc(100% + var(--gap)); top: 0; }
+    .works > :nth-child(10n + 8) .caption { left: calc(100% + var(--gap)); bottom: 0; }
+    .works > :is(:nth-child(10n + 4), :nth-child(10n + 7), :nth-child(10n + 10)) .caption { right: calc(100% + var(--gap)); text-align: right; }
+    .works > :nth-child(10n + 4) .caption { bottom: 0; }
+    .works > :is(:nth-child(10n + 7), :nth-child(10n + 10)) .caption { top: 0; }
+    .works > :is(:nth-child(10n + 2), :nth-child(10n + 6)) .caption { bottom: calc(100% + 0.75rem); }
+    .works > :is(:nth-child(10n + 3), :nth-child(10n + 9)) .caption { top: calc(100% + 0.75rem); }
+
+    .works > .works-end { grid-column: 4; align-self: end; }
+  }
+  /* Small laptops: too little room for two captions in one hole. */
+  @media (min-width: 64rem) and (max-width: 79.99rem) { .works > :nth-child(10n + 3) { grid-column: 1; } }
+
+  .statement { font-size: clamp(2.75rem, 8.4vw, 9rem); font-weight: 500; line-height: 1.04; letter-spacing: -0.035em; animation: enter 700ms var(--ease); }
+  /* The first line starts under the second nav link. */
+  @media (min-width: 48rem) { .statement { text-indent: calc(var(--indent, 25%) + var(--gap) / 4); } }
+  .inline-face, .inline-reel { text-indent: 0; }
+  .title { font-size: clamp(1.9rem, 3.6vw, 3.75rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.025em; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 2.75rem; padding: 0.5rem 1.25rem; border-radius: 99px;
+    font-weight: 500; line-height: 1.2; background: var(--panel);
+    transition: transform 400ms var(--ease), background-color 200ms;
+  }
+  .btn:hover { background: color-mix(in srgb, var(--ink) 14%, var(--bg)); }
+  .btn:active { transform: scale(0.96); transition-duration: 80ms; }
+  .btn-solid { background: var(--ink); color: var(--bg); }
+  .btn-solid:hover { background: color-mix(in srgb, var(--ink) 82%, var(--bg)); }
+
+  /* Small facts only: years, tools, dates, times and languages. */
+  .fact { font-family: var(--font-mono); font-size: 0.875em; letter-spacing: -0.02em; }
+
+  .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+  .link:hover { text-decoration-thickness: 2px; }
+  .arrow-link { display: inline-flex; flex-direction: column; gap: 0.6rem; font-weight: 500; line-height: 1.35; }
+  .arrow-link svg { width: 1.6rem; height: 1.6rem; transition: transform 500ms var(--ease); }
+  .arrow-link:hover svg { transform: translateX(5px); }
+  .arrow-link.is-down:hover svg { transform: translateY(5px); }
+
+  .skip-link { position: fixed; top: 0.5rem; left: 0.5rem; z-index: 100; padding: 0.75rem 1.25rem; border-radius: 99px; background: var(--ink); color: var(--bg); transform: translateY(-200%); }
+  .skip-link:focus { transform: none; }
+
+  .panel { background: var(--panel); border-radius: var(--radius); }
+
+  .tab { min-height: 2.75rem; font-weight: 500; color: var(--soft); box-shadow: inset 0 -2px transparent; transition: color 200ms; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -2px var(--ink); }
+
+  .input { width: 100%; min-height: 3.25rem; padding: 0.75rem 1rem; border: 1px solid var(--control); border-radius: 0.75rem; background: var(--bg); color: var(--ink); }
+  select.input {
+    appearance: none; padding-right: 3rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(-45deg, transparent 50%, var(--ink) 50%);
+    background-size: 0.4rem 0.4rem; background-position: right 1.55rem center, right 1.17rem center; background-repeat: no-repeat;
+  }
+  .input[aria-invalid="true"] { border-color: var(--error); }
+
+  /* Pictures set inside the sentence */
+  .inline-face { display: inline-block; width: 1.12em; margin: -0.3em 0.02em -0.2em; vertical-align: -0.2em; }
+  .inline-reel { position: relative; display: inline-block; width: 1.5em; height: 0.8em; margin-inline: 0.04em; vertical-align: -0.08em; border-radius: 0.24em; overflow: hidden; background: #161616; transition: transform 500ms var(--ease); }
+  .inline-reel:hover { transform: scale(1.06); }
+  .inline-reel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .inline-reel span { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 0.44em; height: 0.44em; border-radius: 50%; background: #161616; color: #fff; }
+  .inline-reel svg { width: 46%; margin-left: 8%; }
+
+  /* The showreel starts full size, then shrinks into the gap in the sentence. */
+  .reel-track { height: 210svh; }
+  .reel-stage { position: sticky; top: var(--header); height: calc(100svh - var(--header)); display: grid; place-content: center; overflow: hidden; }
+  .reel-words { font-size: 10.1vw; font-weight: 600; line-height: 1; letter-spacing: -0.05em; text-transform: uppercase; white-space: nowrap; }
+  /* The gap takes whatever is left, so both lines end on the same edges. */
+  .reel-line { display: flex; align-items: center; gap: 0.16em; }
+  .reel-slot { flex: 1; aspect-ratio: 16 / 9; }
+  .reel { position: absolute; inset: 0; margin: auto; width: min(100vw - 2 * var(--gutter), (100svh - var(--header) - 7rem) * 16 / 9); aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #161616; will-change: transform; }
+  .reel-hint { position: absolute; inset-inline: 0; bottom: 0.5rem; margin-inline: auto; width: max-content; min-height: 2.75rem; display: flex; align-items: center; gap: 0.5rem; color: var(--soft); }
+  .reel-hint[aria-pressed="true"] { color: var(--ink); }
+  .reel-hint svg { width: 1.25rem; height: 1.25rem; }
+  .reel > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  @media (max-width: 47.99rem) {
+    /* Too narrow for the shrink to show, so the finished layout just scrolls by. */
+    .reel-track { height: auto; }
+    .reel-stage { position: relative; top: 0; height: auto; padding-block: 2.5rem 5.5rem; }
+    .reel-words { font-size: 15vw; line-height: 0.92; text-align: center; }
+    .reel-line { flex-direction: column; gap: 0; }
+    .reel-slot { flex: none; width: 100%; margin-block: 0.12em; }
+  }
+
+  /* Work */
+  .thumb { display: block; overflow: hidden; border-radius: var(--radius); background: var(--panel); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 900ms var(--ease); }
+  .card:hover .thumb img, .card:focus-visible .thumb img { transform: scale(1.035); }
+  .row { transition: color 150ms; }
+  @media (hover: hover) { .rows:hover .row:not(:hover) { color: var(--soft); } }
+  .peek { position: fixed; top: 0; left: 0; z-index: 30; width: 22rem; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); pointer-events: none; }
+
+  .player { width: min(76rem, calc(100vw - 2rem), calc((100dvh - 8rem) * 16 / 9)); max-width: none; max-height: none; margin: auto; padding: 0; overflow: visible; background: none; color: #fff; }
+  .player::backdrop { background: rgb(12 12 12 / 0.95); }
+
+  /* Character */
+  .lid { transform: scaleY(0); transform-box: fill-box; transform-origin: top; animation: blink 5s infinite; }
+  .is-shut .lid { transform: none; animation: none; }
+
+  /* Beliefs hang at different heights, like the projects do. */
+  @media (min-width: 40rem) { .notes > :nth-child(even) { translate: 0 2.5rem; } }
+  @media (min-width: 64rem) { .notes > :nth-child(2) { translate: 0 4.5rem; } .notes > :nth-child(3) { translate: 0 1rem; } .notes > :nth-child(4) { translate: 0 3.25rem; } }
+
+  .orb { position: absolute; border-radius: 50%; background: var(--orb); aspect-ratio: 1; }
+  /* Capitals are kept for two poster moments, the reel line and the name.
+     Everything that is read or spoken stays in sentence case. */
+  .wordmark-box { container-type: inline-size; padding-bottom: var(--gutter); }
+  .wordmark { font-size: 21cqi; font-weight: 600; line-height: 0.74; letter-spacing: -0.055em; margin-left: -0.02em; text-transform: uppercase; white-space: nowrap; }
 }
 
-h1 {
-    font-weight: 800;
-    letter-spacing: -0.03em;
-}
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(0); } 96%, 98% { transform: scaleY(1); } }
+/* Movement only: the headline is readable from the first frame. */
+@keyframes enter { from { transform: translateY(0.18em); } }
 
-button, a {
-    font-weight: 500;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reel-track { height: auto; }
+  .reel-stage { position: relative; top: 0; }
 }

@@ -1,82 +1,28 @@
+import { useLayoutEffect, useMemo, useState } from 'react';
+import { ThemeContext } from './theme';
 
-import { createContext, useContext, useState, useEffect } from 'react';
-
-const ThemeContext = createContext();
-
-export const useTheme = () => {
-    const context = useContext(ThemeContext);
-    if (!context) {
-        throw new Error('useTheme must be used within ThemeProvider');
-    }
-    return context;
-};
-
+// index.html sets the `dark` class before first paint, so read it from there.
+// Colours live in index.css as CSS variables; components never pick them in JS.
 export const ThemeProvider = ({ children }) => {
-    const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
 
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (root.classList.contains('dark') === isDark) return;
+    root.classList.add('theme-switching');
+    root.classList.toggle('dark', isDark);
+    root.getBoundingClientRect(); // Apply the new colours before transitions return.
+    const timer = setTimeout(() => root.classList.remove('theme-switching'), 50);
+    return () => clearTimeout(timer);
+  }, [isDark]);
 
-    useEffect(() => {
-        const savedTheme = localStorage.getItem('theme');
-        if (savedTheme) {
-            setIsDark(savedTheme === 'dark');
-        } else {
+  const value = useMemo(() => ({
+    isDark,
+    toggleTheme: () => {
+      localStorage.setItem('theme', isDark ? 'light' : 'dark');
+      setIsDark(!isDark);
+    },
+  }), [isDark]);
 
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            setIsDark(prefersDark);
-        }
-    }, []);
-
-
-    useEffect(() => {
-        localStorage.setItem('theme', isDark ? 'dark' : 'light');
-
-
-        if (isDark) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-    }, [isDark]);
-
-    const toggleTheme = () => {
-        setIsDark(prev => !prev);
-    };
-
-    const theme = {
-        isDark,
-        toggleTheme,
-        colors: {
-
-            bg: {
-                primary: isDark ? '#0a0a0a' : '#fafafa',
-                secondary: isDark ? '#171717' : '#ffffff',
-                tertiary: isDark ? '#262626' : '#f5f5f5',
-            },
-
-            text: {
-                primary: isDark ? '#fafafa' : '#0a0a0a',
-                secondary: isDark ? '#d4d4d4' : '#404040',
-                tertiary: isDark ? '#a3a3a3' : '#737373',
-            },
-
-            accent: {
-                primary: '#86A789',
-                secondary: '#4A7C59',
-                light: '#B2C9AD',
-                dark: '#365946',
-            },
-
-            border: {
-                light: isDark ? '#262626' : '#e5e5e5',
-                medium: isDark ? '#404040' : '#d4d4d4',
-                dark: isDark ? '#525252' : '#a3a3a3',
-            }
-        }
-    };
-
-    return (
-        <ThemeContext.Provider value={theme}>
-            {children}
-        </ThemeContext.Provider>
-    );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

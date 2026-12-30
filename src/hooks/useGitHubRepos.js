@@ -1,67 +1,47 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { hiddenRepos, repoSnapshot } from '../data/projects';
+
+// One request per visit. GitHub allows 60 unauthenticated requests an hour per
+// address, so the language comes from the list itself, not a call per repo.
+const merge = (live) => {
+  const visible = live.filter((repo) => !hiddenRepos.includes(repo.name));
+  const known = repoSnapshot.map((saved) => visible.find((repo) => repo.name === saved.name) ?? saved);
+  const added = visible.filter((repo) => !repoSnapshot.some((saved) => saved.name === repo.name));
+  return [...known, ...added];
+};
 
 export const useGitHubRepos = (username) => {
-    const [repos, setRepos] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+  const [repos, setRepos] = useState(repoSnapshot);
 
-    useEffect(() => {
-        const fetchRepos = async () => {
-            setLoading(true);
-            try {
-                const cacheKey = `github_repos_${username}`;
-                const cachedData = sessionStorage.getItem(cacheKey);
-                
-                if (cachedData) {
-                    setRepos(JSON.parse(cachedData));
-                    setLoading(false);
-                    return;
-                }
-                const response = await fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=100`);
-                if (!response.ok) throw new Error('Failed to fetch repositories');
-                const data = await response.json();
+  useEffect(() => {
+    const controller = new AbortController();
+    const cacheKey = `github_repos_v2_${username}`;
 
-
-
-                const topRepos = data
-                    .sort((a, b) => b.stargazers_count - a.stargazers_count);
-
-
-
-                const reposWithLanguages = await Promise.all(
-                    topRepos.map(async (repo) => {
-                        try {
-                            const langResponse = await fetch(repo.languages_url);
-                            if (!langResponse.ok) return { ...repo, languages: [repo.language].filter(Boolean) };
-
-                            const langData = await langResponse.json();
-
-
-                            return {
-                                ...repo,
-                                languages: Object.keys(langData)
-                            };
-                        } catch (e) {
-                            console.warn(`Failed to fetch languages for ${repo.name}`, e);
-
-                            return { ...repo, languages: [repo.language].filter(Boolean) };
-                        }
-                    })
-                );
-
-                sessionStorage.setItem(cacheKey, JSON.stringify(reposWithLanguages));
-                setRepos(reposWithLanguages);
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (username) {
-            fetchRepos();
+    const load = async () => {
+      try {
+        const cached = sessionStorage.getItem(cacheKey);
+        if (cached) {
+          setRepos(merge(JSON.parse(cached)));
+          return;
         }
-    }, [username]);
+        const response = await fetch(
+          `https://api.github.com/users/${username}/repos?sort=updated&per_page=100`,
+          { signal: controller.signal },
+        );
+        if (!response.ok) return;
+        const live = (await response.json()).map(({ name, description, language, homepage, fork, html_url }) => (
+          { name, description, language, homepage, fork, html_url }
+        ));
+        sessionStorage.setItem(cacheKey, JSON.stringify(live));
+        setRepos(merge(live));
+      } catch {
+        // Offline, blocked or aborted: the snapshot stays on screen.
+      }
+    };
 
-    return { repos, loading, error };
+    load();
+    return () => controller.abort();
+  }, [username]);
+
+  return repos;
 };

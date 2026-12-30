@@ -5,11 +5,26 @@
   <meta charset="UTF-8" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wiranata | Motion Graphics Designer & Frontend Developer</title>
+  <meta property="og:title" content="Wiranata | Motion Designer & Frontend Developer" />
+  <meta property="og:description" content="Motion graphics and front-end development, from Jakarta to Calgary." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://wiratata.com/" />
+  <meta property="og:image" content="https://wiratata.com/Cartoon%20Character.png" />
+  <title>Wiranata | Motion Designer & Frontend Developer</title>
   <meta name="description" content="Portfolio of Wiranata, a Motion Graphics Designer and Frontend Developer with 10+ years of experience in creative design and software development. Based in Calgary, specialized in branding, animation, and React development." />
   <meta name="keywords" content="Wiranata, Motion Graphics, Frontend Developer, React, After Effects, Calgary Designer, Jakarta Designer, Sphoe Studio" />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
-    rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap" />
+  <script>
+    // Set the theme before first paint so there is no flash of the wrong one.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) { /* storage blocked */ }
+      var dark = saved === 'dark'; // The site is light unless a visitor chose dark.
+      document.documentElement.classList.toggle('dark', dark);
+    })();
+  </script>
   <script type="text/javascript">
     (function (l) {
       if (l.search[1] === '/') {
